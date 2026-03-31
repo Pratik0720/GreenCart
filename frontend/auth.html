@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<!--
+    GreenCart - Auth Page (Login & Register)
+    AngularJS + PHP Backend
+-->
+<html lang="en" ng-app="GreenCartApp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenCart — Sign In</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page" ng-controller="AuthController">
+
+    <div class="auth-bg-pattern"></div>
+
+    <div class="auth-card">
+
+        <!-- Logo -->
+        <div class="auth-logo">
+            <span class="logo-emoji">🛒</span>
+            <h1>Green<em>Cart</em></h1>
+            <p>Fresh groceries, delivered to your door</p>
+        </div>
+
+        <!-- Tab Switcher -->
+        <div class="auth-tabs">
+            <button class="auth-tab"
+                    ng-class="{ active: activeTab === 'login' }"
+                    ng-click="setTab('login')">
+                Sign In
+            </button>
+            <button class="auth-tab"
+                    ng-class="{ active: activeTab === 'register' }"
+                    ng-click="setTab('register')">
+                Register
+            </button>
+        </div>
+
+        <!-- Alert Message -->
+        <div class="alert"
+             ng-if="authMessage"
+             ng-class="authError ? 'alert-error' : 'alert-success'">
+            <span ng-if="authError">⚠️</span>
+            <span ng-if="!authError">✅</span>
+            {{ authMessage }}
+        </div>
+
+        <!-- ── LOGIN FORM ── -->
+        <div ng-if="activeTab === 'login'">
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email"
+                       class="form-input"
+                       placeholder="you@example.com"
+                       ng-model="loginData.email"
+                       ng-keyup="$event.keyCode == 13 && login()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password"
+                       class="form-input"
+                       placeholder="Enter your password"
+                       ng-model="loginData.password"
+                       ng-keyup="$event.keyCode == 13 && login()">
+            </div>
+            <button class="btn-auth-submit" ng-click="login()">
+                🔑 Sign In
+            </button>
+            
+        </div>
+
+        <!-- ── REGISTER FORM ── -->
+        <div ng-if="activeTab === 'register'">
+            <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text"
+                       class="form-input"
+                       placeholder="John Doe"
+                       ng-model="registerData.name">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email"
+                       class="form-input"
+                       placeholder="you@example.com"
+                       ng-model="registerData.email">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password"
+                       class="form-input"
+                       placeholder="Minimum 6 characters"
+                       ng-model="registerData.password">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirm Password</label>
+                <input type="password"
+                       class="form-input"
+                       placeholder="Repeat your password"
+                       ng-model="registerData.confirmPassword"
+                       ng-keyup="$event.keyCode == 13 && register()">
+            </div>
+            <button class="btn-auth-submit" ng-click="register()">
+                🌱 Create Account
+            </button>
+        </div>
+
+    </div><!-- /auth-card -->
+
+    <!-- AngularJS -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

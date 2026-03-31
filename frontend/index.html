@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<!--
+    GreenCart - Main Shopping Page
+    Sections: Shop | Cart | Order History
+    Controller: MainController
+-->
+<html lang="en" ng-app="GreenCartApp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GreenCart — Fresh Groceries</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body ng-controller="MainController">
+
+    <!-- =====================================================
+         NAVBAR
+    ===================================================== -->
+    <nav class="navbar">
+        <!-- Brand -->
+        <div class="navbar-brand" ng-click="showSection('shop')">
+            <span class="logo-icon">🛒</span>
+            <span>Green<em>Cart</em></span>
+        </div>
+
+        <!-- Nav Links -->
+        <div class="nav-links">
+            <!-- Shop -->
+            <button class="nav-btn"
+                    ng-class="{ active: activeSection === 'shop' }"
+                    ng-click="showSection('shop')">
+                🏪 Shop
+            </button>
+
+            <!-- Cart (logged-in only) -->
+            <button class="nav-btn"
+                    ng-if="isLoggedIn"
+                    ng-class="{ active: activeSection === 'cart' }"
+                    ng-click="showSection('cart')">
+                🛒 Cart
+                <span class="cart-badge" ng-if="cartCount() > 0">{{ cartCount() }}</span>
+            </button>
+
+            <!-- Orders (logged-in only) -->
+            <button class="nav-btn"
+                    ng-if="isLoggedIn"
+                    ng-class="{ active: activeSection === 'orders' }"
+                    ng-click="showSection('orders')">
+                📋 My Orders
+            </button>
+
+            <!-- User info -->
+            <span class="nav-user" ng-if="isLoggedIn">
+                Hi, <strong>{{ currentUser.name.split(' ')[0] }}</strong>
+            </span>
+
+            <!-- Login / Logout -->
+            <a href="auth.html" class="nav-btn" ng-if="!isLoggedIn">
+                🔑 Login
+            </a>
+            <button class="nav-btn btn-logout"
+                    ng-if="isLoggedIn"
+                    ng-click="logout()">
+                ↩ Logout
+            </button>
+        </div>
+    </nav>
+
+    <!-- =====================================================
+         MAIN CONTAINER
+    ===================================================== -->
+    <div class="main-container">
+
+        <!-- ══════════════════════════════════════════════
+             SECTION: SHOP
+        ══════════════════════════════════════════════ -->
+        <div ng-if="activeSection === 'shop'">
+
+            <!-- Hero Banner -->
+            <div class="hero-banner">
+                <div class="hero-text">
+                    <h2>Farm-Fresh Groceries 🌿</h2>
+                    <p>Organic, healthy, and delivered straight to you</p>
+                </div>
+                <div class="hero-count">
+                    <span class="count-num">{{ products.length }}</span>
+                    <span class="count-label">Products Available</span>
+                </div>
+            </div>
+
+            <!-- Section Header with Search -->
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">All Products</h2>
+                    <p class="section-subtitle">Browse our fresh selection</p>
+                </div>
+                <div class="search-bar">
+                    <span>🔍</span>
+                    <input type="text"
+                           placeholder="Search products..."
+                           ng-model="searchQuery">
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="product-grid" ng-if="products.length > 0">
+                <div class="product-card"
+                     ng-repeat="product in products | filter:searchQuery"
+                     ng-class="{ 'flash-added': flashAdded === product.id }">
+
+                    <!-- Emoji icon based on index -->
+                    <div class="product-emoji">
+                        {{ ['🍎','🥬','🥛','🥚','🍞','🌾','🫘','🍅','🧅','🍌','🧀','🥛','🍊','🥕','🫑'][($index) % 15] }}
+                    </div>
+
+                    <div class="product-info">
+                        <div class="product-name">{{ product.name }}</div>
+                        <div class="product-price">₹{{ product.price.toFixed(2) }}</div>
+                        <button class="btn-add-cart" ng-click="addToCart(product)">
+                            🛒 Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- No results -->
+            <div class="empty-state"
+                 ng-if="searchQuery && (products | filter:searchQuery).length === 0">
+                <span class="empty-icon">🔍</span>
+                <h3>No products found</h3>
+                <p>Try a different search term</p>
+                <button class="btn btn-outline" ng-click="searchQuery = ''">Clear Search</button>
+            </div>
+
+            <!-- Loading state -->
+            <div class="spinner-wrapper" ng-if="products.length === 0 && !searchQuery">
+                <div class="spinner"></div>
+                <span>Loading products...</span>
+            </div>
+
+        </div><!-- /shop section -->
+
+        <!-- ══════════════════════════════════════════════
+             SECTION: CART
+        ══════════════════════════════════════════════ -->
+        <div ng-if="activeSection === 'cart' && isLoggedIn">
+
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Your Cart</h2>
+                    <p class="section-subtitle">{{ cart.length }} {{ cart.length === 1 ? 'item' : 'items' }} in cart</p>
+                </div>
+                <button class="btn btn-outline" ng-click="showSection('shop')">
+                    ← Continue Shopping
+                </button>
+            </div>
+
+            <!-- Order Success/Error Message -->
+            <div class="alert"
+                 ng-if="orderMessage"
+                 ng-class="orderError ? 'alert-error' : 'alert-success'">
+                <span ng-if="orderError">⚠️</span>
+                <span ng-if="!orderError">✅</span>
+                {{ orderMessage }}
+            </div>
+
+            <!-- Cart with items -->
+            <div class="cart-wrapper" ng-if="cart.length > 0">
+
+                <!-- Items List -->
+                <div class="cart-items-list">
+                    <div class="cart-item" ng-repeat="item in cart">
+
+                        <div class="cart-item-emoji">
+                            {{ ['🍎','🥬','🥛','🥚','🍞','🌾','🫘','🍅','🧅','🍌','🧀','🥛'][($index) % 12] }}
+                        </div>
+
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">{{ item.name }}</div>
+                            <div class="cart-item-price">₹{{ item.price.toFixed(2) }} each</div>
+                        </div>
+
+                        <!-- Qty Controls -->
+                        <div class="qty-controls">
+                            <button class="qty-btn" ng-click="updateQty(item, -1)">−</button>
+                            <span class="qty-value">{{ item.quantity }}</span>
+                            <button class="qty-btn" ng-click="updateQty(item, +1)">+</button>
+                        </div>
+
+                        <div class="cart-item-total">₹{{ (item.price * item.quantity).toFixed(2) }}</div>
+
+                        <button class="btn-remove" ng-click="removeFromCart($index)" title="Remove">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary Panel -->
+                <div class="cart-summary">
+                    <h3 class="summary-title">Order Summary</h3>
+
+                    <div class="summary-row"
+                         ng-repeat="item in cart">
+                        <span>{{ item.name }} × {{ item.quantity }}</span>
+                        <span>₹{{ (item.price * item.quantity).toFixed(2) }}</span>
+                    </div>
+
+                    <div class="summary-total">
+                        <span>Total</span>
+                        <span>₹{{ cartTotal().toFixed(2) }}</span>
+                    </div>
+
+                    <button class="btn-place-order" ng-click="placeOrder()">
+                        ✅ Place Order
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty Cart -->
+            <div class="empty-state" ng-if="cart.length === 0 && !orderMessage">
+                <span class="empty-icon">🛒</span>
+                <h3>Your cart is empty</h3>
+                <p>Add some fresh groceries to get started!</p>
+                <button class="btn btn-primary" ng-click="showSection('shop')">
+                    🏪 Browse Products
+                </button>
+            </div>
+
+        </div><!-- /cart section -->
+
+        <!-- ══════════════════════════════════════════════
+             SECTION: ORDER HISTORY
+        ══════════════════════════════════════════════ -->
+        <div ng-if="activeSection === 'orders' && isLoggedIn">
+
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">Order History</h2>
+                    <p class="section-subtitle">Your past {{ orders.length }} orders</p>
+                </div>
+                <button class="btn btn-primary" ng-click="showSection('shop')">
+                    🏪 Shop More
+                </button>
+            </div>
+
+            <!-- Loading -->
+            <div class="spinner-wrapper" ng-if="loadingOrders">
+                <div class="spinner"></div>
+                <span>Fetching your orders...</span>
+            </div>
+
+            <!-- Orders List -->
+            <div ng-if="!loadingOrders">
+
+                <div class="order-card" ng-repeat="order in orders">
+                    <div class="order-header">
+                        <div>
+                            <div class="order-id">Order #{{ order.id }}</div>
+                            <div class="order-date">📅 {{ order.created_at }}</div>
+                        </div>
+                        <div class="order-total-badge">₹{{ order.total.toFixed(2) }}</div>
+                    </div>
+
+                    <!-- Order Items Table -->
+                    <table class="order-items-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Price</th>
+                                <th>Qty</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="item in order.items">
+                                <td>{{ item.name }}</td>
+                                <td>₹{{ item.price.toFixed(2) }}</td>
+                                <td>× {{ item.quantity }}</td>
+                                <td><strong>₹{{ (item.price * item.quantity).toFixed(2) }}</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- No Orders -->
+                <div class="empty-state" ng-if="orders.length === 0">
+                    <span class="empty-icon">📋</span>
+                    <h3>No orders yet</h3>
+                    <p>Your order history will appear here after your first purchase</p>
+                    <button class="btn btn-primary" ng-click="showSection('shop')">
+                        🛒 Start Shopping
+                    </button>
+                </div>
+            </div>
+
+        </div><!-- /orders section -->
+
+        <!-- Not Logged In Warning -->
+        <div ng-if="(activeSection === 'cart' || activeSection === 'orders') && !isLoggedIn">
+            <div class="empty-state">
+                <span class="empty-icon">🔒</span>
+                <h3>Please log in</h3>
+                <p>You need to be logged in to access this section</p>
+                <a href="auth.html" class="btn btn-primary">🔑 Sign In</a>
+            </div>
+        </div>
+
+    </div><!-- /main-container -->
+
+    <!-- AngularJS -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
